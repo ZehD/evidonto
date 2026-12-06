@@ -1,0 +1,184 @@
+"""OWL/RDFS ontology from accepted vocabulary proposals."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from rdflib import Graph, Literal, Namespace, URIRef
+
+from evidonto.config import ProjectSettings
+from evidonto.ids import class_local_name, individual_local_name, property_local_name
+from evidonto.models import (
+    ClassProposal,
+    IndividualProposal,
+    PropertyProposal,
+    PropertyType,
+    Proposal,
+)
+from evidonto.namespaces import DCTERMS, EVO, OWL, RDF, RDFS, XSD, bind_common, datatype_for
+from evidonto.textutil import normalize_label
+
+
+@dataclass
+class TermIndex:
+    """Maps labels to IRIs for one build.
+
+    Lookups by label are lenient (normalized), and an unknown label is minted into an IRI
+    in the project namespace instead of failing, so rules can refer to terms that were not
+    proposed as vocabulary.
+    """
+
+    namespace: Namespace
+    classes: dict[str, URIRef] = field(default_factory=dict)
+    properties: dict[str, URIRef] = field(default_factory=dict)
+    individuals: dict[str, URIRef] = field(default_factory=dict)
+    property_types: dict[URIRef, PropertyType] = field(default_factory=dict)
+    property_ranges: dict[URIRef, URIRef] = field(default_factory=dict)
+    property_domains: dict[URIRef, URIRef] = field(default_factory=dict)
+    individual_classes: dict[URIRef, URIRef] = field(default_factory=dict)
+    labels: dict[URIRef, str] = field(default_factory=dict)
+    proposals: dict[URIRef, str] = field(default_factory=dict)
+
+    def class_iri(self, label: str) -> URIRef:
+        key = normalize_label(label)
+        if key not in self.classes:
+            self.classes[key] = self.namespace[class_local_name(label)]
+        return self.classes[key]
+
+    def property_iri(self, label: str) -> URIRef:
+        key = normalize_label(label)
+        if key not in self.properties:
+            self.properties[key] = self.namespace[property_local_name(label)]
+        return self.properties[key]
+
+    def individual_iri(self, label: str) -> URIRef:
+        key = normalize_label(label)
+        if key not in self.individuals:
+            self.individuals[key] = self.namespace[individual_local_name(label)]
+        return self.individuals[key]
+
+    def has_class(self, label: str) -> bool:
+        return normalize_label(label) in self.classes
+
+    def has_property(self, label: str) -> bool:
+        return normalize_label(label) in self.properties
+
+    def element_for(self, proposal: Proposal) -> URIRef:
+        if isinstance(proposal, ClassProposal):
+            return self.class_iri(proposal.label)
+        if isinstance(proposal, PropertyProposal):
+            return self.property_iri(proposal.label)
+        if isinstance(proposal, IndividualProposal):
+            return self.individual_iri(proposal.label)
+        raise TypeError(f"no ontology element for {proposal.kind} proposals")
+
+
+def build_term_index(
+    base_iri: str,
+    classes: Iterable[ClassProposal],
+    properties: Iterable[PropertyProposal],
+    individuals: Iterable[IndividualProposal],
+) -> TermIndex:
+    index = TermIndex(namespace=Namespace(base_iri))
+    for cls in classes:
+        iri = index.class_iri(cls.label)
+        index.labels[iri] = cls.label
+        index.proposals[iri] = cls.id
+    for prop in properties:
+        iri = index.property_iri(prop.label)
+        index.labels[iri] = prop.label
+        index.proposals[iri] = prop.id
+        index.property_types[iri] = prop.property_type
+        if prop.domain:
+            index.property_domains[iri] = index.class_iri(prop.domain)
+        if prop.range:
+            if prop.property_type == PropertyType.DATATYPE:
+                index.property_ranges[iri] = datatype_for(prop.range)
+            else:
+                index.property_ranges[iri] = index.class_iri(prop.range)
+    for ind in individuals:
+        iri = index.individual_iri(ind.label)
+        index.labels[iri] = ind.label
+        index.proposals[iri] = ind.id
+        if ind.class_label:
+            index.individual_classes[iri] = index.class_iri(ind.class_label)
+    return index
+
+
+def build_ontology_graph(
+    project: ProjectSettings,
+    index: TermIndex,
+    classes: list[ClassProposal],
+    properties: list[PropertyProposal],
+    individuals: list[IndividualProposal],
+    *,
+    created: datetime,
+) -> Graph:
+    graph = bind_common(Graph(), project.prefix, project.base_iri)
+    lang = project.language
+    ontology = URIRef(project.base_iri.rstrip("#/"))
+    graph.add((ontology, RDF.type, OWL.Ontology))
+    graph.add((ontology, DCTERMS.title, Literal(f"{project.name} ontology", lang=lang)))
+    graph.add((ontology, OWL.versionInfo, Literal(project.version)))
+    graph.add((ontology, DCTERMS.created, Literal(created.isoformat(), datatype=XSD.dateTime)))
+    graph.add(
+        (
+            ontology,
+            RDFS.comment,
+            Literal("Generated by evidonto from reviewed proposals.", lang="en"),
+        )
+    )
+
+    declared: set[URIRef] = set()
+
+    def declare_class(iri: URIRef, label: str) -> None:
+        if iri in declared:
+            return
+        declared.add(iri)
+        graph.add((iri, RDF.type, OWL.Class))
+        graph.add((iri, RDFS.label, Literal(label, lang=lang)))
+
+    for cls in classes:
+        iri = index.class_iri(cls.label)
+        declare_class(iri, cls.label)
+        graph.add((iri, EVO.proposal, Literal(cls.id)))
+        if cls.description:
+            graph.add((iri, RDFS.comment, Literal(cls.description, lang=lang)))
+        if cls.parent:
+            parent = index.class_iri(cls.parent)
+            graph.add((iri, RDFS.subClassOf, parent))
+            # A parent that was never proposed on its own still has to be a class.
+            declare_class(parent, cls.parent)
+
+    for prop in properties:
+        iri = index.property_iri(prop.label)
+        kind = (
+            OWL.DatatypeProperty
+            if prop.property_type == PropertyType.DATATYPE
+            else OWL.ObjectProperty
+        )
+        graph.add((iri, RDF.type, kind))
+        graph.add((iri, RDFS.label, Literal(prop.label, lang=lang)))
+        graph.add((iri, EVO.proposal, Literal(prop.id)))
+        if prop.description:
+            graph.add((iri, RDFS.comment, Literal(prop.description, lang=lang)))
+        if prop.functional:
+            graph.add((iri, RDF.type, OWL.FunctionalProperty))
+        if prop.domain:
+            graph.add((iri, RDFS.domain, index.class_iri(prop.domain)))
+        if prop.range:
+            graph.add((iri, RDFS.range, index.property_ranges[iri]))
+
+    for ind in individuals:
+        iri = index.individual_iri(ind.label)
+        graph.add((iri, RDF.type, OWL.NamedIndividual))
+        graph.add((iri, RDFS.label, Literal(ind.label, lang=lang)))
+        graph.add((iri, EVO.proposal, Literal(ind.id)))
+        if ind.class_label:
+            graph.add((iri, RDF.type, index.class_iri(ind.class_label)))
+        if ind.description:
+            graph.add((iri, RDFS.comment, Literal(ind.description, lang=lang)))
+
+    return graph
