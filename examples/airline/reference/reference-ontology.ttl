@@ -1,0 +1,98 @@
+# Hand-built reference ontology for the Acme Air example.
+# Modeled by hand from the four source files, one term at a time, to measure how much of it
+# `evidonto propose` recovers (`evidonto bench compare reference/reference-ontology.ttl`).
+
+@prefix ref: <https://example.org/airline-reference#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/airline-reference> a owl:Ontology ;
+    rdfs:label "Acme Air reference ontology"@en .
+
+# --------------------------------------------------------------------- classes
+
+ref:Person a owl:Class ; rdfs:label "Person"@en .
+ref:Customer a owl:Class ; rdfs:label "Customer"@en ; rdfs:subClassOf ref:Person .
+ref:Passenger a owl:Class ; rdfs:label "Passenger"@en ; rdfs:subClassOf ref:Person .
+ref:Reservation a owl:Class ; rdfs:label "Reservation"@en .
+ref:Flight a owl:Class ; rdfs:label "Flight"@en .
+ref:FlightStatus a owl:Class ; rdfs:label "Flight Status"@en .
+ref:ReservationStatus a owl:Class ; rdfs:label "Reservation Status"@en .
+ref:CabinClass a owl:Class ; rdfs:label "Cabin Class"@en .
+ref:MembershipTier a owl:Class ; rdfs:label "Membership Tier"@en .
+ref:PaymentMethod a owl:Class ; rdfs:label "Payment Method"@en .
+ref:CreditCard a owl:Class ; rdfs:label "Credit Card"@en ; rdfs:subClassOf ref:PaymentMethod .
+ref:GiftCard a owl:Class ; rdfs:label "Gift Card"@en ; rdfs:subClassOf ref:PaymentMethod .
+ref:TravelCertificate a owl:Class ; rdfs:label "Travel Certificate"@en ; rdfs:subClassOf ref:PaymentMethod .
+ref:CheckedBag a owl:Class ; rdfs:label "Checked Bag"@en .
+ref:TravelInsurance a owl:Class ; rdfs:label "Travel Insurance"@en .
+ref:Request a owl:Class ; rdfs:label "Request"@en .
+ref:Cancellation a owl:Class ; rdfs:label "Cancellation"@en ; rdfs:subClassOf ref:Request .
+ref:Modification a owl:Class ; rdfs:label "Modification"@en ; rdfs:subClassOf ref:Request .
+
+# --------------------------------------------------------------------- object properties
+
+ref:belongsTo a owl:ObjectProperty ; rdfs:label "belongs to"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:Customer .
+ref:hasPassenger a owl:ObjectProperty ; rdfs:label "has passenger"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:Passenger .
+ref:hasFlight a owl:ObjectProperty ; rdfs:label "has flight"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:Flight .
+ref:status a owl:ObjectProperty ; rdfs:label "status"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:ReservationStatus .
+ref:flightStatus a owl:ObjectProperty ; rdfs:label "flight status"@en ;
+    rdfs:domain ref:Flight ; rdfs:range ref:FlightStatus .
+ref:cabinClass a owl:ObjectProperty ; rdfs:label "cabin class"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:CabinClass .
+ref:membershipTier a owl:ObjectProperty ; rdfs:label "membership tier"@en ;
+    rdfs:domain ref:Customer ; rdfs:range ref:MembershipTier .
+ref:paidWith a owl:ObjectProperty ; rdfs:label "paid with"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:PaymentMethod .
+ref:hasCheckedBag a owl:ObjectProperty ; rdfs:label "has checked bag"@en ;
+    rdfs:domain ref:Passenger ; rdfs:range ref:CheckedBag .
+ref:hasInsurance a owl:ObjectProperty ; rdfs:label "has insurance"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range ref:TravelInsurance .
+ref:targetReservation a owl:ObjectProperty ; rdfs:label "target reservation"@en ;
+    rdfs:domain ref:Request ; rdfs:range ref:Reservation .
+ref:requestedBy a owl:ObjectProperty ; rdfs:label "requested by"@en ;
+    rdfs:domain ref:Request ; rdfs:range ref:Customer .
+ref:ownedBy a owl:ObjectProperty ; rdfs:label "owned by"@en ;
+    rdfs:domain ref:PaymentMethod ; rdfs:range ref:Customer .
+
+# --------------------------------------------------------------------- datatype properties
+
+ref:reservationCode a owl:DatatypeProperty ; rdfs:label "reservation code"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range xsd:string .
+ref:bookingDate a owl:DatatypeProperty ; rdfs:label "booking date"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range xsd:dateTime .
+ref:firstName a owl:DatatypeProperty ; rdfs:label "first name"@en ;
+    rdfs:domain ref:Passenger ; rdfs:range xsd:string .
+ref:lastName a owl:DatatypeProperty ; rdfs:label "last name"@en ;
+    rdfs:domain ref:Passenger ; rdfs:range xsd:string .
+ref:dateOfBirth a owl:DatatypeProperty ; rdfs:label "date of birth"@en ;
+    rdfs:domain ref:Passenger ; rdfs:range xsd:date .
+ref:weight a owl:DatatypeProperty ; rdfs:label "weight"@en ;
+    rdfs:domain ref:CheckedBag ; rdfs:range xsd:decimal .
+ref:balance a owl:DatatypeProperty ; rdfs:label "balance"@en ;
+    rdfs:domain ref:TravelCertificate ; rdfs:range xsd:decimal .
+ref:departureTime a owl:DatatypeProperty ; rdfs:label "departure time"@en ;
+    rdfs:domain ref:Flight ; rdfs:range xsd:dateTime .
+ref:price a owl:DatatypeProperty ; rdfs:label "price"@en ;
+    rdfs:domain ref:Reservation ; rdfs:range xsd:decimal .
+
+# --------------------------------------------------------------------- individuals
+
+ref:Active a owl:NamedIndividual, ref:ReservationStatus ; rdfs:label "Active"@en .
+ref:Cancelled a owl:NamedIndividual, ref:ReservationStatus ; rdfs:label "Cancelled"@en .
+ref:Flown a owl:NamedIndividual, ref:ReservationStatus ; rdfs:label "Flown"@en .
+ref:Scheduled a owl:NamedIndividual, ref:FlightStatus ; rdfs:label "Scheduled"@en .
+ref:Departed a owl:NamedIndividual, ref:FlightStatus ; rdfs:label "Departed"@en .
+ref:Landed a owl:NamedIndividual, ref:FlightStatus ; rdfs:label "Landed"@en .
+ref:BasicEconomy a owl:NamedIndividual, ref:CabinClass ; rdfs:label "Basic Economy"@en .
+ref:Economy a owl:NamedIndividual, ref:CabinClass ; rdfs:label "Economy"@en .
+ref:Business a owl:NamedIndividual, ref:CabinClass ; rdfs:label "Business"@en .
+ref:Regular a owl:NamedIndividual, ref:MembershipTier ; rdfs:label "Regular"@en .
+ref:Silver a owl:NamedIndividual, ref:MembershipTier ; rdfs:label "Silver"@en .
+ref:Gold a owl:NamedIndividual, ref:MembershipTier ; rdfs:label "Gold"@en .

@@ -1,0 +1,27 @@
+WEBVTT
+
+NOTE Title: Interview with the operations lead
+
+NOTE
+Recorded on 2026-10-14 with consent. Speaker names were replaced by roles.
+
+00:00:01.000 --> 00:00:06.500
+<v Interviewer>Thanks for making time. Can you walk me through what agents check before cancelling?
+
+00:00:07.000 --> 00:00:15.000
+<v Operations Lead>Sure. First they look up the reservation. The reservation must belong to the customer on the call, we never touch someone else's booking.
+
+00:00:15.000 --> 00:00:24.000
+<v Operations Lead>Then the status. A cancelled reservation cannot be cancelled again, obviously, and a flown one neither.
+
+00:00:25.000 --> 00:00:33.000
+<v Interviewer>What about the payment side?
+
+00:00:33.500 --> 00:00:45.000
+<v Operations Lead>Travel certificates are the tricky part. A travel certificate can only be used once. After that its balance is gone, and people forget.
+
+00:00:46.000 --> 00:00:52.000
+<v Interviewer>And gold members?
+
+00:00:52.500 --> 00:01:05.000
+<v Operations Lead>Gold members get compensation when a flight is delayed. Regular members don't, unless they bought travel insurance or fly business.

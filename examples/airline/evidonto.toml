@@ -1,0 +1,30 @@
+# Example project: a fictional airline, Acme Air.
+# The sources mix a policy in Markdown, a saved FAQ page and an interview transcript.
+
+[project]
+name = "airline"
+base_iri = "https://example.org/airline#"
+prefix = "air"
+language = "en"
+version = "0.1.0"
+
+[sources]
+paths = ["sources"]
+
+[chunking]
+max_tokens = 350
+
+[llm]
+# The heuristic backend runs offline. To use a local model instead:
+#   ollama pull qwen3:8b
+#   EVIDONTO_LLM_PROVIDER=ollama evidonto propose
+provider = "heuristic"
+model = "qwen3:8b"
+base_url = "http://localhost:11434/v1"
+temperature = 0.0
+
+[build]
+output_dir = "build"
+
+[validation]
+inference = "none"
