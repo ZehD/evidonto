@@ -252,8 +252,7 @@ class TestOnTheExample:
         assert "exactly one customer" in messages
         assert all(v.focus_node.endswith("#r1") for v in outcome.violations)
 
-    def test_closed_world_no_inference(self, built_project: Workspace, tmp_path: Path) -> None:
-        """A reservation code typed as a string literal must not turn into anything else."""
+    def test_valid_data_conforms(self, built_project: Workspace, tmp_path: Path) -> None:
         data = tmp_path / "ok.ttl"
         data.write_text(
             "@prefix air: <https://example.org/airline#> .\n"
