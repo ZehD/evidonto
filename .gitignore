@@ -219,3 +219,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+
+# evidonto workspace state (SQLite database of a project)
+.evidonto/

@@ -4,7 +4,7 @@
 
 evidonto researches a company or domain from its documents, interviews and public web pages, and uses open-weight LLMs to propose a domain ontology (OWL/RDFS) and its business rules (SHACL). Every class, property and rule it proposes points back to the source excerpt that justifies it, and every rule ships with a test.
 
-> **Status: concept.** There is no code yet. This repository holds the plan and the roadmap. Ideas and discussion are welcome in the issues.
+> **Status: early development.** v0.1 is in progress: the pipeline runs end to end on Markdown, HTML, text and transcripts, with an offline heuristic backend and an LLM backend for any OpenAI-compatible server. Expect breaking changes until v0.2.
 
 ## Why
 
@@ -39,6 +39,38 @@ flowchart LR
 6. **Generate.** Turtle files for the ontology (OWL/RDFS), the rules (SHACL) and the provenance (PROV-O).
 7. **Validate.** Each rule is checked against one case that passes and one that violates it.
 
+## Quickstart
+
+Python 3.11 or later.
+
+```bash
+git clone https://github.com/ZehD/evidonto.git && cd evidonto
+pip install -e .
+
+cd examples/airline          # a small fictional airline: a policy, a FAQ page, an interview
+evidonto ingest              # parse the sources into chunks of evidence
+evidonto propose             # propose classes, properties, individuals and rules
+evidonto review interactive  # accept, reject or skip each proposal (or: review accept --all)
+evidonto build               # build/ontology.ttl, build/shapes.ttl, build/provenance.ttl
+evidonto validate            # test every rule against a passing and a violating case
+evidonto report trace        # build/traceability.html
+```
+
+`propose` runs offline by default with a heuristic backend. To use a local model:
+
+```bash
+ollama pull qwen3:8b
+EVIDONTO_LLM_PROVIDER=ollama evidonto propose
+```
+
+Other commands: `evidonto status`, `evidonto evidence show <chunk>`, `evidonto proposals show <id>`,
+`evidonto cq generate` and `evidonto cq run` (competency questions), `evidonto report quality`,
+`evidonto export jsonld|graphrag`, `evidonto bench compare reference/reference-ontology.ttl`.
+Run any command with `--help` for its options.
+
+Documentation: [architecture](docs/architecture.md), [configuration](docs/configuration.md),
+[rule patterns](docs/rule-patterns.md).
+
 ## Principles
 
 - **Open source only.** Open-source libraries and open-weight models. The LLM layer talks to any OpenAI-compatible endpoint, with [Ollama](https://ollama.com) as the default; [vLLM](https://github.com/vllm-project/vllm) and [llama.cpp](https://github.com/ggml-org/llama.cpp) work the same way. No proprietary API is required.
@@ -54,50 +86,56 @@ flowchart LR
 - **Databases.** Derive constraints, schemas and JSON-LD contexts from the same rules.
 - **Documentation and onboarding.** A navigable map of a domain, where every statement links to its source.
 
-## Planned stack
+## Stack
 
-| Need | Tool |
-|---|---|
-| Language | Python |
-| RDF, OWL, SPARQL | [rdflib](https://github.com/RDFLib/rdflib) |
-| SHACL validation | [pySHACL](https://github.com/RDFLib/pySHACL) |
-| Document parsing (PDF, DOCX, HTML) | [Docling](https://github.com/docling-project/docling) |
-| Interview transcription | [Whisper](https://github.com/openai/whisper) / [whisper.cpp](https://github.com/ggml-org/whisper.cpp), run locally |
-| Web extraction | [Trafilatura](https://github.com/adbar/trafilatura), [Playwright](https://github.com/microsoft/playwright-python) |
-| LLM runtime | Ollama, vLLM or llama.cpp (OpenAI-compatible API) |
-| Manual editing | Output opens in [Protégé](https://protege.stanford.edu) |
+| Need | Tool | Status |
+|---|---|---|
+| Language | Python 3.11+ | in use |
+| RDF, OWL, SPARQL | [rdflib](https://github.com/RDFLib/rdflib) | in use |
+| SHACL validation | [pySHACL](https://github.com/RDFLib/pySHACL) | in use |
+| Markdown, HTML, text, WebVTT, SRT | built-in parsers (standard library) | in use |
+| Document parsing (PDF, DOCX) | [Docling](https://github.com/docling-project/docling) | optional extra, experimental |
+| LLM runtime | Ollama, vLLM or llama.cpp (OpenAI-compatible API) | in use |
+| Interview transcription | [Whisper](https://github.com/openai/whisper) / [whisper.cpp](https://github.com/ggml-org/whisper.cpp), run locally | planned |
+| Web extraction | [Trafilatura](https://github.com/adbar/trafilatura), [Playwright](https://github.com/microsoft/playwright-python) | planned |
+| Manual editing | Output opens in [Protégé](https://protege.stanford.edu) | works |
 
 ## Roadmap
 
 ### v0.1: Documents → ontology with evidence
-- [ ] CLI skeleton (`evidonto init`, `evidonto ingest`, `evidonto propose`, `evidonto build`)
-- [ ] Ingest PDF, DOCX, Markdown and HTML with Docling, keeping source spans
-- [ ] Provider-agnostic LLM client (OpenAI-compatible endpoint, Ollama by default) with structured output
-- [ ] Propose vocabulary and atomic rules, each citing its evidence
-- [ ] Generate Turtle files: ontology (OWL/RDFS), rules (SHACL), provenance (PROV-O)
+- [x] CLI skeleton (`evidonto init`, `evidonto ingest`, `evidonto propose`, `evidonto build`)
+- [x] Ingest Markdown, HTML, text and transcripts, keeping source spans
+- [ ] Ingest PDF and DOCX with Docling (optional extra; experimental, tables are skipped)
+- [x] Provider-agnostic LLM client (OpenAI-compatible endpoint, Ollama by default) with structured output
+- [x] Propose vocabulary and atomic rules, each citing its evidence
+- [ ] Check that every cited quote actually occurs in its evidence chunk
+- [x] Generate Turtle files: ontology (OWL/RDFS), rules (SHACL), provenance (PROV-O)
 
 ### v0.2: Competency questions and evaluation
-- [ ] Generate competency questions and turn them into SPARQL tests
-- [ ] Traceability matrix: source → rule → shape → test (CSV and HTML)
-- [ ] A passing and a violating test case for every rule
-- [ ] First benchmark: the airline domain policy from [τ²-bench](https://arxiv.org/abs/2506.07982), compared with a hand-built reference ontology
-- [ ] Quality report: competency-question coverage, rules without evidence, SHACL validity
+- [x] Generate competency questions and turn them into SPARQL tests
+- [x] Traceability matrix: source → rule → shape → test (CSV and HTML)
+- [ ] A passing and a violating test case for every rule (done for single-step existence, cardinality, value and datatype rules)
+- [ ] Compile relational, comparison and business rules (SHACL `sh:equals`/`sh:disjoint`, ranges, SHACL-SPARQL)
+- [ ] First benchmark: the airline domain policy from [τ²-bench](https://arxiv.org/abs/2506.07982), compared with a hand-built reference ontology (`evidonto bench` works; the example project uses a small fictional airline for now)
+- [x] Quality report: competency-question coverage, rules without evidence, SHACL validity
 
 ### v0.3: Human review
-- [ ] Review flow (CLI first, then a small local web UI) to accept, edit or reject each proposal
+- [x] Review flow in the CLI to accept, edit or reject each proposal
+- [ ] Small local web UI for review
 - [ ] Versioned ontology with readable diffs between runs
-- [ ] Record who approved each element and when
+- [ ] Record who approved each element and when in the provenance graph (stored in the workspace database today)
 
 ### v0.4: Interviews
 - [ ] Generate an interview guide from the competency questions the sources cannot answer yet
 - [ ] Local transcription with Whisper, with speaker labels
-- [ ] PII redaction before any text reaches the LLM
-- [ ] Transcripts become evidence like any other document (cited by timestamp)
+- [ ] PII redaction before any text reaches the LLM (e-mail, phone and card numbers today; names not yet)
+- [x] Transcripts become evidence like any other document (cited by timestamp)
 
 ### v0.5: Exporters
-- [ ] Tool-call validator: tool registry + JSON Schema + SHACL, returning the reason when a call is blocked
-- [ ] GraphRAG schema export
-- [ ] Database export: SQL constraints and JSON-LD `@context`
+- [ ] Tool-call validator: tool registry + JSON Schema + SHACL, returning the reason when a call is blocked (`export toolcall` reads the tool registry; the validator is not generated yet)
+- [x] GraphRAG schema export
+- [x] JSON-LD `@context` export
+- [ ] Database export: SQL constraints
 
 ### v0.6: Web research
 - [ ] Opt-in collection of public company pages, respecting `robots.txt` and terms of use
@@ -129,7 +167,17 @@ The idea comes from research on validating LLM agent tool calls against a domain
 
 ## Contributing
 
-There is no code yet, so the most useful contributions are ideas: open an issue to discuss a use case, a source type, or a part of the roadmap.
+Issues and pull requests are welcome. For anything larger than a fix, open an issue first so we can agree on the approach.
+
+```bash
+pip install -e ".[dev]"
+make check      # ruff + tests
+make example    # run the whole pipeline on examples/airline in a temporary folder
+```
+
+Tests run offline: the heuristic backend and a fake LLM provider stand in for a model. New rule
+patterns need a compiler in `evidonto.generate.patterns`, fixtures in `evidonto.validate.fixtures`
+and a row in [docs/rule-patterns.md](docs/rule-patterns.md).
 
 ## License
 
