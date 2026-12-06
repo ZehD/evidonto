@@ -1,0 +1,45 @@
+{% extends "base.html.j2" %}
+{% block title %}Quality report · {{ report.project }}{% endblock %}
+{% block heading %}Quality report: {{ report.project }}{% endblock %}
+{% block content %}
+<div class="cards">
+  <div class="card"><div class="n">{{ report.pending_review }}</div>pending review</div>
+  <div class="card"><div class="n">{{ report.rule_tests.get('passed', 0) }}</div>rule tests passed</div>
+  <div class="card"><div class="n">{{ report.rule_tests.get('failed', 0) }}</div>rule tests failed</div>
+  <div class="card"><div class="n">{{ report.rules_not_compiled | length }}</div>rules not compiled</div>
+  <div class="card"><div class="n">{{ report.competency_questions.get('passed', 0) }}/{{ report.competency_questions.get('total', 0) }}</div>competency questions</div>
+</div>
+
+<h2>Proposals</h2>
+<table>
+  <thead><tr><th>Kind</th><th>Pending</th><th>Accepted</th><th>Rejected</th></tr></thead>
+  <tbody>
+  {% for kind in ["class", "property", "individual", "rule"] %}
+    {% set counts = report.proposals.get(kind, {}) %}
+    <tr>
+      <td>{{ kind }}</td>
+      <td>{{ counts.get('pending', 0) }}</td>
+      <td>{{ counts.get('accepted', 0) }}</td>
+      <td>{{ counts.get('rejected', 0) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% macro id_list(title, items) %}
+  {% if items %}
+  <h3>{{ title }} ({{ items | length }})</h3>
+  <ul>
+    {% for item in items %}<li><code>{{ item }}</code></li>{% endfor %}
+  </ul>
+  {% endif %}
+{% endmacro %}
+
+<h2>Rules</h2>
+<p>SHACL shapes valid: <strong>{{ "not checked" if report.shapes_valid is none else ("yes" if report.shapes_valid else "no") }}</strong></p>
+{{ id_list("Rules without evidence", report.rules_without_evidence) }}
+{{ id_list("Rules not compiled (need a hand-written constraint)", report.rules_not_compiled) }}
+{{ id_list("Rules with failing tests", report.failing_rules) }}
+{{ id_list("Compiled rules without tests", report.untested_rules) }}
+{{ id_list("Vocabulary without evidence", report.vocabulary_without_evidence) }}
+{% endblock %}

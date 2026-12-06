@@ -1,0 +1,52 @@
+{% extends "base.html.j2" %}
+{% block title %}Traceability matrix · {{ project }}{% endblock %}
+{% block heading %}Traceability matrix: {{ project }}{% endblock %}
+{% block content %}
+<p>Each row links an excerpt of a source to the rule it justifies, the SHACL shape the rule
+compiles to, and the result of the rule's passing and violating test cases.</p>
+
+<div class="filter">
+  <input id="filter" type="search" placeholder="Filter by source, rule or text…" aria-label="Filter rows">
+</div>
+
+<table id="matrix">
+  <thead>
+    <tr>
+      <th>Source</th>
+      <th>Excerpt</th>
+      <th>Rule</th>
+      <th>Kind</th>
+      <th>Shape</th>
+      <th>Passing case</th>
+      <th>Violating case</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>
+        {% if row.source %}<code>{{ row.source }}</code><br><span class="meta">{{ row.location }}</span>
+        {% else %}<span class="status fail">no evidence</span>{% endif %}
+      </td>
+      <td class="quote">{{ row.quote }}</td>
+      <td><strong>{{ row.element_label }}</strong><br><span class="meta">{{ row.element_id }}</span></td>
+      <td>{{ row.rule_kind or row.element_kind }}</td>
+      <td>{% if row.shape %}<code>{{ row.shape }}</code>{% else %}<span class="meta">not compiled</span>{% endif %}</td>
+      <td><span class="status {{ row.test_pass | replace(' ', '-') }}">{{ row.test_pass }}</span></td>
+      <td><span class="status {{ row.test_violate | replace(' ', '-') }}">{{ row.test_violate }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<script>
+  const input = document.getElementById("filter");
+  const rows = Array.from(document.querySelectorAll("#matrix tbody tr"));
+  input.addEventListener("input", () => {
+    const term = input.value.trim().toLowerCase();
+    for (const row of rows) {
+      row.hidden = term !== "" && !row.textContent.toLowerCase().includes(term);
+    }
+  });
+</script>
+{% endblock %}
